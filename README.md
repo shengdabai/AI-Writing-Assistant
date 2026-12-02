@@ -37,7 +37,7 @@ AI写作助手是一个基于 Anthropic Claude API 构建的智能写作平台�
 ## 快速开始
 
 ### 环境要求
-- Node.js >= 18.0.0
+- Node.js 24（与 CI 一致，也满足 Vite 和 Vitest 的版本要求）
 - npm >= 8.0.0
 - Anthropic API Key ([申请地址](https://console.anthropic.com/))
 
