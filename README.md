@@ -10,7 +10,7 @@
 git clone https://github.com/shengdabai/AI-Writing-Assistant.git
 cd AI-Writing-Assistant
 npm ci
-export JWT_SECRET="$(openssl rand -hex 32)"
+export JWT_SECRET="$(node -p 'require("node:crypto").randomBytes(32).toString("hex")')"
 npm run dev
 ```
 
@@ -19,7 +19,7 @@ npm run dev
 ## 网页演示与后端 API 的区别
 
 - **网页：** 工作台在浏览器状态中生成和暂存示例文本，不请求模型。历史页加载的是示例记录，不能用来找回刚才的试写结果。
-- **直接调用 API：** 后端有独立的注册和内容生成接口。未配置 `ANTHROPIC_API_KEY` 时，生成接口返回配置提示；配置后，生成请求会将写作要求发给 Anthropic，并按账户用量计费。密钥只放在后端环境变量中，试用时只发虚构材料。API 账号和生成记录保存在服务进程内存中，重启后不会保留。
+- **直接调用 API：** 后端有独立的注册和内容生成接口。未配置 `ANTHROPIC_API_KEY` 时，生成接口返回配置提示；配置后，生成请求会将写作要求发给 Anthropic。调用可能产生 Anthropic API 费用，由密钥所属的 Anthropic 账户承担；本应用不向注册用户收费。密钥只放在后端环境变量中，试用时只发虚构材料。API 账号和生成记录保存在服务进程内存中，重启后不会保留。
 - 仓库包含定价界面；不应把其中的价格或套餐当作已可购买的服务。本 README 不提供托管试用或生产部署入口。
 
 ## 源码与验证
