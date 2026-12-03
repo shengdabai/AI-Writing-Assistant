@@ -1,121 +1,45 @@
-# AI 写作助手 — 你的智能中文内容生成伙伴
+# AI 写作助手
 
-> **让写作更智能，让创作更高效** — 基于 Claude AI 的文章、报告、邮件、社媒文案一站式生成平台。
+一个面向中文写作的 Web 原型。输入主题和要求，选择文章、报告、邮件或社媒文案，再按语气和篇幅生成初稿。生成结果需要人工核对，不适合直接发布。
 
-## 产品简介
+## 在本机试用
 
-AI写作助手是一个基于 Anthropic Claude API 构建的智能写作平台，帮助中文使用者快速生成高质量的内容。无论是新闻文章、商业报告、商务邮件还是社交媒体文案，只需输入主题和要求，AI 即可在数秒内生成专业级内容。
-
-**适合谁用：**
-- 内容创作者：快速生成初稿，提升写作效率
-- 商务人士：自动生成专业邮件和报告
-- 市场营销：批量生成社交媒体文案
-- 中文学习者：学习不同文体的写作风格
-
-## 核心功能
-
-### AI 内容生成
-- **文章写作** — 新闻、博客、学术文章，支持正式/轻松/专业/友好多种语调
-- **商务报告** — 商业分析、项目报告，结构化专业格式
-- **邮件沟通** — 商务邮件、营销邮件、客服邮件模板
-- **社交媒体** — 微博文案、朋友圈、广告文案，自动添加话题标签
-
-### 智能参数控制
-- 4 种内容类型 × 4 种语调风格 × 3 种长度档位 = 48 种组合
-- 基于 Claude Sonnet 4 模型，生成质量远超市面模板工具
-
-### 历史记录与管理
-- 自动生成记录保存，支持收藏和标签管理
-- 一键重新生成，获得不同版本
-- 支持 CSV/JSON 导出
-
-### 用户体系
-- 免费用户每日 10 次生成额度
-- 高级版无限制 + 更多功能
-- 使用统计分析与可视化报告
-
-## 快速开始
-
-### 环境要求
-- Node.js 24（与 CI 一致，也满足 Vite 和 Vitest 的版本要求）
-- npm >= 8.0.0
-- Anthropic API Key ([申请地址](https://console.anthropic.com/))
-
-### 安装
+需要 Node.js 24 和 npm。不配置模型密钥也能浏览界面并提交试写请求，服务会返回配置提示而不是模型生成的初稿。实际生成需要 Anthropic API 密钥，调用会按账户用量计费。
 
 ```bash
-# 1. 克隆项目
-git clone <repo-url>
-cd ai-writing-assistant
-
-# 2. 安装依赖
-npm install
-
-# 3. 配置环境变量
-cp .env.example .env
-# 编辑 .env 填入 ANTHROPIC_API_KEY
-
-# 4. 启动开发服务器
+git clone https://github.com/shengdabai/AI-Writing-Assistant.git
+cd AI-Writing-Assistant
+npm ci
+export JWT_SECRET="$(openssl rand -hex 32)"
 npm run dev
 ```
 
-访问 `http://localhost:5173` 开始使用。
+在同一个终端，通过环境变量 `ANTHROPIC_API_KEY` 提供你自己的密钥后启动或重启服务，即可试写。不要把密钥放到浏览器端或提交到 Git。开发前端默认在 `http://localhost:5173`，API 默认使用 `3001`；Vite 把 `/api` 请求转发到该端口。请勿将开发服务暴露到公网。
 
-### 环境变量
+打开页面，注册测试账号，进入工作台。可以用虚构主题「邀请同事参加读书会」试生成一封简短邮件。
 
-| 变量 | 说明 | 示例 |
-|------|------|------|
-| `ANTHROPIC_API_KEY` | Anthropic API 密钥 | `sk-ant-api03-...` |
-| `JWT_SECRET` | JWT 签名密钥 | 任意随机字符串 |
-| `PORT` | 后端服务端口 | `3001` |
+## 数据和试用限制
 
-## 技术架构
+- 生成时，后端会将写作要求发给 Anthropic。只用虚构材料，不输入客户信息、真实邮件或未公开文档。
+- 测试账号和生成数据保存在后端进程内存中，重启后不会保留。历史页面不是持久备份，不要依赖它保存作品。
+- 仓库包含定价界面；不应把其中的价格或套餐当作已可购买的服务。本 README 不提供托管试用或生产部署入口。
 
-```
-前端: React 18 + TypeScript + Vite + Tailwind CSS + Zustand
-后端: Express.js + TypeScript + Anthropic Claude SDK
-安全: Helmet + CORS + JWT + bcrypt
-```
+## 源码与验证
 
-## API 接口
+| 路径 | 用途 |
+| --- | --- |
+| [`src/pages/`](src/pages/) | 工作台、模板、历史、登录和注册界面。 |
+| [`api/server.ts`](api/server.ts) | Express 开发服务和 API 路由挂载。 |
+| [`api/routes/content.ts`](api/routes/content.ts) | 内容生成和使用统计。 |
+| [`api/data/userRepository.ts`](api/data/userRepository.ts) | 单进程内存账号存储。 |
+| [`src/__tests__/`](src/__tests__)、[`tests/`](tests/) | 前端和 API 回归测试。 |
 
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| POST | `/api/auth/register` | 用户注册 |
-| POST | `/api/auth/login` | 用户登录 |
-| POST | `/api/content/generate` | 生成内容 |
-| POST | `/api/content/regenerate/:id` | 重新生成 |
-| GET | `/api/content/stats` | 用户统计 |
-| GET | `/api/templates` | 模板列表 |
-| GET | `/api/history` | 历史记录 |
-
-## 定价计划
-
-| 计划 | 价格 | 每日生成 | 模板 | 导出 |
-|------|------|----------|------|------|
-| 免费版 | ¥0 | 10 次 | 基础 6 个 | CSV |
-| 高级版 | ¥49/月 | 无限 | 全部 20+ | CSV + JSON |
-| 企业版 | 联系 | 无限 | 全部 + 定制 | 全格式 + API |
-
-## 部署
-
-### Vercel 部署前端
 ```bash
+npm run check
+npm test
+npm run test:api
 npm run build
-vercel --project ai-writing-assistant
+npm run build:server
 ```
 
-### 后端部署
-支持 Railway、Render 等 Node.js 平台，设置环境变量即可运行。
-
-## 开源协议
-
-MIT License
-
-## 支持项目
-
-如果这个项目对你有帮助，欢迎 [赞助支持](https://github.com/sponsors/shengdabai) ☕
-
----
-
-**AI写作助手** — 基于 Claude AI 的智能中文写作平台
+参见 [变更记录](CHANGELOG.md)。
