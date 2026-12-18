@@ -26,18 +26,27 @@ npm run dev
 
 | 路径 | 用途 |
 | --- | --- |
-| [`src/pages/`](src/pages/) | 工作台、模板、历史、登录和注册界面。 |
-| [`api/server.ts`](api/server.ts) | Express 开发服务和 API 路由挂载。 |
-| [`api/routes/content.ts`](api/routes/content.ts) | 内容生成和使用统计。 |
-| [`api/data/userRepository.ts`](api/data/userRepository.ts) | 单进程内存账号存储。 |
-| [`src/__tests__/`](src/__tests__)、[`tests/`](tests/) | 前端和 API 回归测试。 |
+| [`src/pages/`](src/pages/) | 工作台、模板、历史、个人页、定价、登录和注册界面 |
+| [`src/stores/`](src/stores/)、[`src/lib/`](src/lib/) | 前端状态管理与示例内容生成逻辑 |
+| [`api/server.ts`](api/server.ts)、[`api/routes/`](api/routes/) | Express 开发服务与认证/内容/历史/模板/用户路由 |
+| [`api/data/userRepository.ts`](api/data/userRepository.ts) | 单进程内存账号存储 |
+| [`src/__tests__/`](src/__tests__/)、[`tests/`](tests/) | 前端单元测试与 API 路由/认证回归测试 |
+| [`.env.example`](.env.example)、[`Dockerfile`](Dockerfile) | 环境变量示例与容器构建定义 |
+| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | CI 流水线（lint/check、test、前后端构建与 Docker 构建） |
 
 ```bash
-npm run check
-npm test
-npm run test:api
-npm run build
-npm run build:server
+npm run dev:client   # 仅启动前端 Vite 开发服务
+npm run dev:server   # 仅启动后端 Express API 服务
+npm run check        # ESLint + TypeScript 类型检查
+npm test             # 前端 Vitest 测试
+npm run test:api     # 后端认证与路由回归测试
+npm run build        # 构建前端静态产物
+npm run build:server # 编译后端 TypeScript
+npm run preview      # 本地预览前端构建产物
 ```
 
 参见 [变更记录](CHANGELOG.md)。
+
+## 许可
+
+本项目采用 [MIT License](LICENSE) 开源许可。
