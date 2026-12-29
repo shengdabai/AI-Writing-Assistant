@@ -13,6 +13,13 @@ export function createInMemoryUserRepository() {
       users.set(user.id, { ...user, email: normalizeEmail(user.email) });
       return true;
     },
+    incrementUsage(id: string): number | undefined {
+      const user = users.get(id);
+      if (!user) return undefined;
+      user.usage_count += 1;
+      user.updated_at = new Date().toISOString();
+      return user.usage_count;
+    },
     delete: (id: string) => users.delete(id),
   };
 }

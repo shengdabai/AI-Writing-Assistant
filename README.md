@@ -1,52 +1,37 @@
-# AI 写作助手
+# AI 写作助手 (AI Writing Assistant)
 
-一个面向中文写作的原型。网页用示例文本演示文章、报告、邮件和社媒文案的写作流程。独立的后端 API 可以调用模型，但网页工作台没有接入该 API。
+基于 Claude AI 的纯数字中文与双语智能写作软件平台，支持文章、商务报告、邮件沟通与社交媒体文案的结构化起草、自定义模板管理、多格式纯净导出与服务端双重内容安全审核。
 
-## 在本机试用网页
+## 快速开始
 
-需要 Node.js 24 和 npm。网页演示不需要模型密钥。
+需要 Node.js 20+（推荐 Node.js 24）与 npm。
 
 ```bash
-git clone https://github.com/shengdabai/AI-Writing-Assistant.git
-cd AI-Writing-Assistant
 npm ci
 export JWT_SECRET="$(node -p 'require("node:crypto").randomBytes(32).toString("hex")')"
 npm run dev
 ```
 
-打开 `http://localhost:5173/workspace`。用虚构主题「邀请同事参加读书会」试写一封简短邮件。工作台不要求登录；网页上的注册和登录是演示，不会创建后端账号。API 开发服务默认使用端口 `3001`。不要将开发服务暴露到公网。
+- 前端开发服务：`http://localhost:5173`（自动代理 `/api` 到本地后端）
+- 后端 API 服务：`http://localhost:3001`（健康检查：`GET /api/health`）
+- 配置 `ANTHROPIC_API_KEY` 后即可启用真实 Claude AI 内容生成；未配置时服务端按 fail-closed 原则返回 `503`，不伪造响应文本。
 
-## 网页演示与后端 API 的区别
+## 安全与架构亮点
 
-- **网页：** 工作台在浏览器状态中生成和暂存示例文本，不请求模型。历史页加载的是示例记录，不能用来找回刚才的试写结果。
-- **直接调用 API：** 后端有独立的注册和内容生成接口。未配置 `ANTHROPIC_API_KEY` 时，生成接口返回配置提示；配置后，生成请求会将写作要求发给 Anthropic。调用可能产生 Anthropic API 费用，由密钥所属的 Anthropic 账户承担；本应用不向注册用户收费。密钥只放在后端环境变量中，试用时只发虚构材料。API 账号和生成记录保存在服务进程内存中，重启后不会保留。
-- 仓库包含定价界面；不应把其中的价格或套餐当作已可购买的服务。本 README 不提供托管试用或生产部署入口。
+- **服务端 fail-closed 双重内容审核（`api/middleware/moderation.ts`）**：覆盖内容生成、重新生成、模板创建/更新及历史记录编辑；内置抗混淆规范化（NFKC、零宽字符剥离、西里尔/希腊同形字折叠、空格字母合并、Leet 解码、中文标点与 Emoji 去混淆），拦截 CSAM / 露骨 NSFW / 自残 / 严重暴力 / 越狱注入（`HTTP 422`）；生产环境上游审核服务不可用时 fail-closed 返回 `503`。
+- **禁止 BYOK / 自定义端点绕过**：拒绝客户端传入 `apiKey`、`baseUrl`、`endpoint`、`customEndpoint`、`providerUrl` 等字段或对应请求头（`HTTP 422 BYOK_NOT_ALLOWED`）。
+- **API 纵深防护**：显式 `ALLOWED_ORIGINS` CORS 白名单、`256kb` JSON 体积上限、`/api/auth/*` 与 `/api/content/*` 滑动窗口速率限制、严格的公开 `https://` `avatar_url` 校验，以及统一单一数据源 `api/data/contentStore.ts`。
+- **纯数字订阅方案**：Free (`$0/mo`) · Pro (`$19/mo` / `$190/yr`) · Team (`$49/mo` / `$490/yr`)，通过 `GET/POST /api/billing/*` 与 `https://zturnsgo.com/pricing?pack=ai-writing-assistant` 统一呈现。
 
-## 源码与验证
-
-| 路径 | 用途 |
-| --- | --- |
-| [`src/pages/`](src/pages/) | 工作台、模板、历史、个人页、定价、登录和注册界面 |
-| [`src/stores/`](src/stores/)、[`src/lib/`](src/lib/) | 前端状态管理与示例内容生成逻辑 |
-| [`api/server.ts`](api/server.ts)、[`api/routes/`](api/routes/) | Express 开发服务与认证/内容/历史/模板/用户路由 |
-| [`api/data/userRepository.ts`](api/data/userRepository.ts) | 单进程内存账号存储 |
-| [`src/__tests__/`](src/__tests__/)、[`tests/`](tests/) | 前端单元测试与 API 路由/认证回归测试 |
-| [`.env.example`](.env.example)、[`Dockerfile`](Dockerfile) | 环境变量示例与容器构建定义 |
-| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | CI 流水线（lint/check、test、前后端构建与 Docker 构建） |
+## 校验与构建命令
 
 ```bash
-npm run dev:client   # 仅启动前端 Vite 开发服务
-npm run dev:server   # 仅启动后端 Express API 服务
 npm run check        # ESLint + TypeScript 类型检查
-npm test             # 前端 Vitest 测试
-npm run test:api     # 后端认证与路由回归测试
+npm test             # 前端 Vitest 单元测试
+npm run test:api     # 后端认证、路由、安全审核与账单集成测试
 npm run build        # 构建前端静态产物
 npm run build:server # 编译后端 TypeScript
 npm run preview      # 本地预览前端构建产物
 ```
 
-参见 [变更记录](CHANGELOG.md)。
-
-## 许可
-
-本项目采用 [MIT License](LICENSE) 开源许可。
+公开支持邮箱：`tony@zturnsgo.com` · 许可：[MIT License](LICENSE)

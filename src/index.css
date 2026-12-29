@@ -5,12 +5,12 @@
 @tailwind utilities;
 
 :root {
-  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', Helvetica, Arial, sans-serif;
+  line-height: 1.6;
   font-weight: 400;
 
   color-scheme: light;
-  color: rgba(55, 65, 81, 0.87);
+  color: rgba(55, 65, 81, 0.92);
   background-color: #ffffff;
 
   font-synthesis: none;
@@ -26,10 +26,9 @@
 
 body {
   margin: 0;
-  display: flex;
-  place-items: center;
   min-width: 320px;
   min-height: 100vh;
+  overflow-x: clip;
 }
 
 #root {
@@ -88,7 +87,7 @@ body {
 
 /* Custom components */
 .gradient-bg {
-  background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+  background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%);
 }
 
 .glass-effect {
@@ -98,12 +97,18 @@ body {
 }
 
 .card-hover {
-  transition: all 0.3s ease;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .card-hover:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+}
+
+.responsive-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 1.5rem;
 }
 
 /* Loading spinner */
@@ -111,7 +116,7 @@ body {
   width: 20px;
   height: 20px;
   border: 2px solid #f3f4f6;
-  border-top: 2px solid #3b82f6;
+  border-top: 2px solid #2563eb;
   border-radius: 50%;
   animation: spin 1s linear infinite;
 }
@@ -121,7 +126,7 @@ body {
   100% { transform: rotate(360deg); }
 }
 
-/* Text editor styles */
+/* Accessible focus ring for editor & interactive elements */
 .editor-content {
   min-height: 200px;
   padding: 1rem;
@@ -129,13 +134,26 @@ body {
   border-radius: 0.5rem;
   background: white;
   font-family: inherit;
-  line-height: 1.6;
+  line-height: 1.65;
 }
 
-.editor-content:focus {
-  outline: none;
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+.editor-content:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Responsive utilities */
@@ -143,7 +161,7 @@ body {
   .mobile-hidden {
     display: none;
   }
-  
+
   .mobile-full {
     width: 100%;
   }
