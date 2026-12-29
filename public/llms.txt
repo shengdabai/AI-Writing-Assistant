@@ -1,0 +1,35 @@
+# AI Writing Assistant (AI写作助手)
+
+> Canonical URL: https://aiwritingassistant.com
+> Contact: tony@zturnsgo.com
+> Official Checkout: https://zturnsgo.com/pricing?pack=ai-writing-assistant
+
+AI Writing Assistant is a pure-digital web software platform for structured Chinese and bilingual content drafting powered by Claude AI.
+
+## Core Software Capabilities
+- **48 Content Combinations**: 4 content types (Articles, Business Reports, Emails, Social Copy) x 4 tones (Formal, Casual, Professional, Friendly) x 3 lengths (Short, Medium, Long), plus audience & language (`zh`/`en`) controls.
+- **Template Library**: Built-in public templates plus authenticated custom template creation, editing, cloning, and reuse directly in the workspace.
+- **Workspace Craft**: Local draft persistence (`localStorage` with quota safety), real-time offline detection, request cancellation (`AbortController`), and clean UTF-8 exports (`.md`, `.txt`, escaped printable `.html`, and browser Print-to-PDF).
+- **History & Analytics**: Per-user isolated generation history, search/filter, list/grid views, pagination, favorite toggling, and CSV/JSON export.
+
+## Content Safety & Security Architecture
+- Server-side fail-closed input and output content moderation on generation, regeneration, template creation/updates, and history edits.
+- Deterministic anti-obfuscation normalization (NFKC, zero-width stripping, Cyrillic/Greek homoglyph folding, spaced-letter collapsing, leet-speak decoding, CJK punctuation/emoji removal).
+- Strictly prohibits client-supplied BYOK API keys or custom model endpoints (`HTTP 422 BYOK_NOT_ALLOWED`).
+- Strict CORS allowlist, `256kb` JSON payload limit, sliding-window rate limiting on `/api/auth/*` and `/api/content/*`, and strict public HTTPS `avatar_url` validation.
+
+## Pure-Digital Pricing (USD)
+All plans deliver 100% pure-digital online software features with zero human consulting or custom service bundles.
+
+- **Free**: `$0/mo` — 10 daily generations, 6 starter templates, history archive, `.md`/`.txt`/`.html` exports, local draft protection.
+- **Pro**: `$19/mo` or `$190/yr` — Unlimited generations, custom template creation & editing, full export suite (`.md`/`.txt`/`.html`/Print-to-PDF + CSV/JSON history export), personal usage analytics.
+- **Team**: `$49/mo` or `$490/yr` — Everything in Pro, up to 5 team seats, shared template library, batch history export, team usage analytics.
+
+## Canonical Routes
+- [Home](https://aiwritingassistant.com/)
+- [Pricing](https://aiwritingassistant.com/pricing)
+- [Templates](https://aiwritingassistant.com/templates)
+- [Workspace](https://aiwritingassistant.com/workspace)
+- [Privacy Policy](https://aiwritingassistant.com/legal/privacy)
+- [Terms of Service](https://aiwritingassistant.com/legal/terms)
+- [Acceptable Use & Content Safety Policy](https://aiwritingassistant.com/legal/aup)

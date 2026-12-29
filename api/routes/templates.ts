@@ -8,6 +8,10 @@ import {
   ContentType
 } from '../types/index.js';
 import { authMiddleware, optionalAuthMiddleware } from '../middleware/auth.js';
+import {
+  moderateBodyFields,
+  rejectByokMiddleware,
+} from '../middleware/moderation.js';
 import { isGenerationParams } from '../validation.js';
 
 const router = express.Router();
@@ -331,7 +335,12 @@ router.get('/:id', optionalAuthMiddleware, (req: express.Request, res: express.R
  * 创建新模板
  * POST /api/templates
  */
-router.post('/', authMiddleware, (req: express.Request, res: express.Response) => {
+router.post(
+  '/',
+  authMiddleware,
+  rejectByokMiddleware,
+  moderateBodyFields(['name', 'description', 'prompt_template']),
+  (req: express.Request, res: express.Response) => {
   try {
     const {
       name,
@@ -398,7 +407,12 @@ router.post('/', authMiddleware, (req: express.Request, res: express.Response) =
  * 更新模板
  * PUT /api/templates/:id
  */
-router.put('/:id', authMiddleware, (req: express.Request, res: express.Response) => {
+router.put(
+  '/:id',
+  authMiddleware,
+  rejectByokMiddleware,
+  moderateBodyFields(['name', 'description', 'prompt_template']),
+  (req: express.Request, res: express.Response) => {
   try {
     const templateId = req.params.id;
     const userId = req.user!.id;

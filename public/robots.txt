@@ -1,9 +1,14 @@
 User-agent: *
 Allow: /
 Allow: /pricing
+Allow: /templates
+Allow: /llms.txt
+Allow: /legal/
 Disallow: /login
 Disallow: /register
 Disallow: /workspace
+Disallow: /history
+Disallow: /profile
 Disallow: /api/
 
 Sitemap: https://aiwritingassistant.com/sitemap.xml

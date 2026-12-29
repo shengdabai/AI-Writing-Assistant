@@ -3,6 +3,7 @@ export interface User {
   id: string;
   email: string;
   name: string;
+  avatarUrl?: string;
   plan: 'free' | 'premium';
   usageCount: number;
   createdAt: string;
@@ -24,6 +25,8 @@ export interface GenerationParams {
 // 模板接口
 export interface Template {
   id: string;
+  userId?: string;
+  categoryId?: string;
   name: string;
   description: string;
   category: string;
@@ -42,6 +45,7 @@ export interface Generation {
   userId: string;
   templateId?: string;
   contentType: ContentType;
+  title?: string;
   prompt: string;
   generatedContent: string;
   parameters: GenerationParams;
@@ -60,7 +64,7 @@ export interface Category {
 }
 
 // API响应接口
-export interface ApiResponse<T = any> {
+export interface ApiResponse<T = unknown> {
   success: boolean;
   data?: T;
   message?: string;
@@ -109,24 +113,25 @@ export interface Achievement {
   unlockedAt?: string;
 }
 
-// 应用状态接口
-export interface AppState {
-  user: User | null;
-  isAuthenticated: boolean;
-  currentGeneration: Generation | null;
-  templates: Template[];
-  categories: Category[];
-  history: Generation[];
-  usageStats: UsageStats | null;
-  achievements: Achievement[];
-  isLoading: boolean;
-  error: string | null;
-}
-
-// 路由参数接口
-export interface RouteParams {
-  id?: string;
-  type?: ContentType;
+// 用户设置接口
+export interface UserSettings {
+  language: 'zh' | 'en';
+  theme: 'light' | 'dark';
+  notifications: {
+    email: boolean;
+    push: boolean;
+    marketing: boolean;
+  };
+  privacy: {
+    profile_public: boolean;
+    usage_stats_public: boolean;
+  };
+  preferences: {
+    default_content_type: ContentType;
+    default_length: 'short' | 'medium' | 'long';
+    default_tone: 'formal' | 'casual' | 'professional' | 'friendly';
+    auto_save: boolean;
+  };
 }
 
 // 搜索过滤器接口
@@ -151,7 +156,7 @@ export interface Pagination {
 
 // 导出选项接口
 export interface ExportOptions {
-  format: 'txt' | 'docx' | 'pdf';
+  format: 'md' | 'txt' | 'html';
   includeMetadata: boolean;
   selectedIds?: string[];
 }

@@ -1,28 +1,26 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { 
-  Edit3, 
-  FileText, 
-  Mail, 
-  Share2, 
+import {
+  Edit3,
+  FileText,
+  Mail,
+  Share2,
   BarChart3,
   Zap,
   Shield,
-  Users,
+  Layers,
   ArrowRight,
-  Star,
-  CheckCircle
+  CheckCircle,
+  Download,
 } from 'lucide-react';
 import { useAppStore } from '../stores/useAppStore';
 
 /**
  * 首页组件
- * 展示产品介绍、功能特性和快速体验
+ * 展示产品定位、核心功能、安全机制与进入工作台入口
  */
 const HomePage: React.FC = () => {
   const [quickPrompt, setQuickPrompt] = useState('');
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [quickResult, setQuickResult] = useState('');
   const navigate = useNavigate();
   const { isAuthenticated } = useAppStore();
 
@@ -30,82 +28,69 @@ const HomePage: React.FC = () => {
     {
       icon: FileText,
       title: '文章写作',
-      description: '新闻文章、博客文章、学术论文等多种文章类型',
-      color: 'bg-blue-500'
+      description: '新闻报道、技术博客、行业分析与长文初稿结构化生成',
+      color: 'bg-blue-500',
     },
     {
       icon: BarChart3,
       title: '商务报告',
-      description: '商业分析、项目报告、数据总结等专业报告',
-      color: 'bg-green-500'
+      description: '市场分析、阶段复盘、SWOT 拆解与项目总结报告',
+      color: 'bg-green-500',
     },
     {
       icon: Mail,
       title: '邮件沟通',
-      description: '商务邮件、营销邮件、客服回复等各类邮件',
-      color: 'bg-purple-500'
+      description: '正式商务函件、产品发布通知与营销转化邮件',
+      color: 'bg-purple-500',
     },
     {
       icon: Share2,
       title: '社交媒体',
-      description: '微博文案、朋友圈内容、广告创意等社交内容',
-      color: 'bg-pink-500'
-    }
+      description: '短文案、互动话题与多平台发布素材草稿',
+      color: 'bg-pink-500',
+    },
   ];
 
   const benefits = [
     {
       icon: Zap,
-      title: '高效快速',
-      description: '几秒钟内生成高质量内容，大幅提升工作效率'
+      title: '48 种参数组合',
+      description: '4 类文体 × 4 种语调 × 3 种篇幅，配合受众与关键词精确控稿',
     },
     {
       icon: Shield,
-      title: '质量保证',
-      description: '基于先进AI技术，确保内容的专业性和准确性'
+      title: '服务端双重安全审核',
+      description: '输入与输出均经服务端强制内容安全检查，杜绝越狱与违规文本',
     },
     {
-      icon: Users,
-      title: '多场景适用',
-      description: '适合各行各业，满足不同用户的写作需求'
-    }
+      icon: Download,
+      title: '纯净多格式导出',
+      description: '支持 Markdown、纯文本、可打印 HTML 与浏览器打印 PDF，草稿本地自动保留',
+    },
   ];
 
-  const testimonials = [
+  const capabilities = [
     {
-      name: '张经理',
-      role: '市场营销',
-      content: 'AI写作助手帮我节省了大量时间，生成的营销文案质量很高，转化率明显提升。',
-      rating: 5
+      icon: Layers,
+      title: '自定义模板复用',
+      description: '沉淀个人或团队常用提示词结构与默认参数，一键带入工作台生成。',
     },
     {
-      name: '李编辑',
-      role: '内容创作',
-      content: '作为内容创作者，这个工具让我的创作效率翻倍，而且能提供很多新的创意角度。',
-      rating: 5
+      icon: Shield,
+      title: '断网与中断草稿保护',
+      description: '支持生成中随时取消请求，离线状态下自动本地保存草稿，不丢写作进度。',
     },
     {
-      name: '王总监',
-      role: '企业管理',
-      content: '团队使用后，报告撰写效率大幅提升，内容质量也更加专业和规范。',
-      rating: 5
-    }
+      icon: CheckCircle,
+      title: '透明纯数字软件方案',
+      description: '免费版每日 10 次生成；Pro ($19/月) 与 Team ($49/月) 均按纯数字软件功能明码标价。',
+    },
   ];
 
-  const handleQuickGenerate = async () => {
-    if (!quickPrompt.trim()) return;
-    
-    setIsGenerating(true);
-    try {
-      // 模拟快速生成
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      const result = `基于您的输入"${quickPrompt}"，这里是AI生成的示例内容：\n\n这是一个关于${quickPrompt}的精彩内容。AI写作助手能够根据您的需求，快速生成高质量、有针对性的文案内容。无论是商务报告、营销文案还是社交媒体内容，我们都能为您提供专业的写作支持。\n\n想要体验更多功能？立即注册开始您的智能写作之旅！`;
-      setQuickResult(result);
-    } catch (error) {
-      console.error('生成失败:', error);
-    } finally {
-      setIsGenerating(false);
-    }
+  const handleQuickLaunch = () => {
+    const trimmed = quickPrompt.trim();
+    if (!trimmed) return;
+    navigate('/workspace', { state: { prompt: trimmed } });
   };
 
   const handleGetStarted = () => {
@@ -121,33 +106,41 @@ const HomePage: React.FC = () => {
       {/* 导航栏 */}
       <nav className="bg-white shadow-sm border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center space-x-2">
-              <div className="w-8 h-8 bg-primary-600 rounded-lg flex items-center justify-center">
+          <div className="flex justify-between items-center h-16 gap-2">
+            <Link to="/" className="flex items-center space-x-2 min-w-0">
+              <div className="w-8 h-8 bg-primary-600 rounded-lg flex items-center justify-center flex-shrink-0">
                 <Edit3 className="w-5 h-5 text-white" />
               </div>
-              <span className="text-xl font-bold text-gray-900">AI写作助手</span>
-            </div>
-            
-            <div className="flex items-center space-x-4">
+              <span className="text-base sm:text-xl font-bold text-gray-900 truncate">
+                AI写作助手
+              </span>
+            </Link>
+
+            <div className="flex items-center space-x-2 sm:space-x-4 flex-shrink-0">
+              <Link
+                to="/pricing"
+                className="hidden sm:inline-block text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm transition-colors"
+              >
+                定价
+              </Link>
               {isAuthenticated ? (
-                <Link 
+                <Link
                   to="/workspace"
-                  className="bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700 transition-colors"
+                  className="bg-primary-600 text-white px-3 sm:px-4 py-2 rounded-lg text-sm hover:bg-primary-700 transition-colors whitespace-nowrap"
                 >
                   进入工作台
                 </Link>
               ) : (
                 <>
-                  <Link 
+                  <Link
                     to="/login"
-                    className="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md transition-colors"
+                    className="text-gray-600 hover:text-gray-900 px-2.5 sm:px-3 py-2 rounded-md text-sm transition-colors whitespace-nowrap"
                   >
                     登录
                   </Link>
-                  <Link 
+                  <Link
                     to="/register"
-                    className="bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700 transition-colors"
+                    className="bg-primary-600 text-white px-3 sm:px-4 py-2 rounded-lg text-sm hover:bg-primary-700 transition-colors whitespace-nowrap"
                   >
                     免费注册
                   </Link>
@@ -159,88 +152,96 @@ const HomePage: React.FC = () => {
       </nav>
 
       {/* 英雄区域 */}
-      <section className="gradient-bg text-white py-20">
+      <section className="gradient-bg text-white py-16 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h1 className="text-4xl md:text-6xl font-bold mb-6 animate-fade-in">
+          <h1 className="text-3xl sm:text-4xl md:text-6xl font-bold mb-6 animate-fade-in">
             AI驱动的智能写作平台
           </h1>
-          <p className="text-xl md:text-2xl mb-8 text-blue-100 max-w-3xl mx-auto animate-fade-in">
-            让人工智能成为您的写作伙伴，快速生成高质量的文章、报告、邮件和社交媒体内容
+          <p className="text-lg sm:text-xl md:text-2xl mb-8 text-blue-100 max-w-3xl mx-auto animate-fade-in">
+            围绕中文写作场景打造，结构化起草文章、商务报告、邮件与社交媒体内容
           </p>
-          
+
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-12 animate-fade-in">
-            <button 
+            <button
+              type="button"
               onClick={handleGetStarted}
-              className="bg-white text-primary-600 px-8 py-4 rounded-lg font-semibold hover:bg-gray-50 transition-colors flex items-center space-x-2"
+              className="w-full sm:w-auto bg-white text-primary-600 px-8 py-3.5 rounded-lg font-semibold hover:bg-gray-50 transition-colors flex items-center justify-center space-x-2"
             >
               <span>立即开始</span>
               <ArrowRight className="w-5 h-5" />
             </button>
-            <Link 
+            <Link
               to="/pricing"
-              className="border-2 border-white text-white px-8 py-4 rounded-lg font-semibold hover:bg-white hover:text-primary-600 transition-colors"
+              className="w-full sm:w-auto border-2 border-white text-white px-8 py-3.5 rounded-lg font-semibold hover:bg-white hover:text-primary-600 transition-colors text-center"
             >
               查看定价
             </Link>
           </div>
-          
-          {/* 快速体验区域 */}
-          <div className="max-w-2xl mx-auto bg-white/10 backdrop-blur-sm rounded-xl p-6 animate-fade-in">
-            <h3 className="text-lg font-semibold mb-4">快速体验 - 输入您的想法</h3>
+
+          {/* 快速带入工作台区域（无伪造前端 mock 生成） */}
+          <div className="max-w-2xl mx-auto bg-white/10 backdrop-blur-sm rounded-xl p-5 sm:p-6 animate-fade-in">
+            <h2 className="text-base sm:text-lg font-semibold mb-3">
+              快速起草 — 输入主题直达工作台
+            </h2>
             <div className="flex flex-col sm:flex-row gap-3">
               <input
                 type="text"
+                aria-label="输入写作主题"
                 value={quickPrompt}
                 onChange={(e) => setQuickPrompt(e.target.value)}
-                placeholder="例如：写一篇关于人工智能发展的文章"
-                className="flex-1 px-4 py-3 rounded-lg text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-white"
-                onKeyPress={(e) => e.key === 'Enter' && handleQuickGenerate()}
+                placeholder="例如：写一篇关于远程团队异步协作规范的博客文章"
+                maxLength={4000}
+                className="flex-1 min-w-0 px-4 py-3 rounded-lg text-gray-900 placeholder-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) {
+                    e.preventDefault();
+                    handleQuickLaunch();
+                  }
+                }}
               />
               <button
-                onClick={handleQuickGenerate}
-                disabled={isGenerating || !quickPrompt.trim()}
-                className="bg-primary-600 text-white px-6 py-3 rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center min-w-[100px]"
+                type="button"
+                onClick={handleQuickLaunch}
+                disabled={!quickPrompt.trim()}
+                className="bg-primary-800 text-white px-6 py-3 rounded-lg hover:bg-primary-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center whitespace-nowrap font-medium"
               >
-                {isGenerating ? (
-                  <div className="spinner" />
-                ) : (
-                  '生成'
-                )}
+                前往工作台
               </button>
             </div>
-            
-            {quickResult && (
-              <div className="mt-4 p-4 bg-white/20 rounded-lg text-left animate-fade-in">
-                <h4 className="font-semibold mb-2">生成结果：</h4>
-                <p className="text-sm leading-relaxed whitespace-pre-line">{quickResult}</p>
-              </div>
-            )}
+            <p className="text-xs text-blue-100 mt-3 text-left">
+              工作台自动保存本地草稿，登录后即可调用服务端安全 AI 引擎完成生成并归档至历史记录。
+            </p>
           </div>
         </div>
       </section>
 
       {/* 功能特性 */}
-      <section className="py-20 bg-gray-50">
+      <section className="py-16 sm:py-20 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">
-              四大核心功能
+          <div className="text-center mb-14">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 mb-4">
+              四大核心写作场景
             </h2>
-            <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              覆盖您日常工作中的各种写作需求，让AI成为您的专业写作助手
+            <p className="text-base sm:text-xl text-gray-600 max-w-2xl mx-auto">
+              覆盖常见内容起草流程，提供统一可控的参数体系与模板管理
             </p>
           </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
             {features.map((feature, index) => {
               const Icon = feature.icon;
               return (
-                <div key={index} className="bg-white rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow card-hover">
-                  <div className={`w-12 h-12 ${feature.color} rounded-lg flex items-center justify-center mb-4`}>
+                <div
+                  key={index}
+                  className="bg-white rounded-xl p-6 shadow-sm hover:shadow-md card-hover"
+                >
+                  <div
+                    className={`w-12 h-12 ${feature.color} rounded-lg flex items-center justify-center mb-4`}
+                  >
                     <Icon className="w-6 h-6 text-white" />
                   </div>
                   <h3 className="text-xl font-semibold text-gray-900 mb-2">{feature.title}</h3>
-                  <p className="text-gray-600">{feature.description}</p>
+                  <p className="text-gray-600 text-sm sm:text-base">{feature.description}</p>
                 </div>
               );
             })}
@@ -249,17 +250,17 @@ const HomePage: React.FC = () => {
       </section>
 
       {/* 优势特点 */}
-      <section className="py-20">
+      <section className="py-16 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">
-              为什么选择我们
+          <div className="text-center mb-14">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 mb-4">
+              可靠的工作流基础能力
             </h2>
-            <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              基于先进的AI技术，为您提供专业、高效、可靠的写作解决方案
+            <p className="text-base sm:text-xl text-gray-600 max-w-2xl mx-auto">
+              为真实日常写作设计，聚焦可控参数、内容安全与文件导出可靠性
             </p>
           </div>
-          
+
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {benefits.map((benefit, index) => {
               const Icon = benefit.icon;
@@ -269,7 +270,7 @@ const HomePage: React.FC = () => {
                     <Icon className="w-8 h-8 text-primary-600" />
                   </div>
                   <h3 className="text-xl font-semibold text-gray-900 mb-2">{benefit.title}</h3>
-                  <p className="text-gray-600">{benefit.description}</p>
+                  <p className="text-gray-600 text-sm sm:text-base">{benefit.description}</p>
                 </div>
               );
             })}
@@ -277,65 +278,57 @@ const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 用户评价 */}
-      <section className="py-20 bg-gray-50">
+      {/* 产品保障说明（透明可核查能力，无虚构用户背书） */}
+      <section className="py-16 sm:py-20 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">
-              用户好评如潮
+          <div className="text-center mb-14">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 mb-4">
+              清晰透明的工程标准
             </h2>
-            <p className="text-xl text-gray-600">
-              已有数万用户选择我们的AI写作助手
+            <p className="text-base sm:text-xl text-gray-600">
+              从内容审核到数据导出，每项能力均可直接在产品中核验
             </p>
           </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {testimonials.map((testimonial, index) => (
-              <div key={index} className="bg-white rounded-xl p-6 shadow-sm">
-                <div className="flex items-center mb-4">
-                  {[...Array(testimonial.rating)].map((_, i) => (
-                    <Star key={i} className="w-5 h-5 text-yellow-400 fill-current" />
-                  ))}
-                </div>
-                <p className="text-gray-600 mb-4 italic">"{testimonial.content}"</p>
-                <div className="flex items-center">
-                  <div className="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center mr-3">
-                    <span className="text-primary-600 font-semibold">
-                      {testimonial.name.charAt(0)}
-                    </span>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+            {capabilities.map((item, index) => {
+              const Icon = item.icon;
+              return (
+                <div key={index} className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+                  <div className="w-10 h-10 bg-primary-50 rounded-lg flex items-center justify-center mb-4">
+                    <Icon className="w-5 h-5 text-primary-600" />
                   </div>
-                  <div>
-                    <p className="font-semibold text-gray-900">{testimonial.name}</p>
-                    <p className="text-sm text-gray-500">{testimonial.role}</p>
-                  </div>
+                  <h3 className="text-lg font-semibold text-gray-900 mb-2">{item.title}</h3>
+                  <p className="text-gray-600 text-sm leading-relaxed">{item.description}</p>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
 
       {/* CTA区域 */}
-      <section className="py-20 gradient-bg text-white">
+      <section className="py-16 sm:py-20 gradient-bg text-white">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-3xl md:text-4xl font-bold mb-4">
-            准备好开始您的智能写作之旅了吗？
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold mb-4">
+            准备好开始结构化写作了吗？
           </h2>
-          <p className="text-xl mb-8 text-blue-100">
-            立即注册，免费体验AI写作助手的强大功能
+          <p className="text-lg sm:text-xl mb-8 text-blue-100">
+            免费账户每日可使用 10 次生成，支持随时按需升级 Pro 或 Team 纯数字软件方案
           </p>
-          
+
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <button 
+            <button
+              type="button"
               onClick={handleGetStarted}
-              className="bg-white text-primary-600 px-8 py-4 rounded-lg font-semibold hover:bg-gray-50 transition-colors flex items-center justify-center space-x-2"
+              className="bg-white text-primary-600 px-8 py-3.5 rounded-lg font-semibold hover:bg-gray-50 transition-colors flex items-center justify-center space-x-2"
             >
               <span>免费开始使用</span>
               <ArrowRight className="w-5 h-5" />
             </button>
-            <Link 
+            <Link
               to="/pricing"
-              className="border-2 border-white text-white px-8 py-4 rounded-lg font-semibold hover:bg-white hover:text-primary-600 transition-colors"
+              className="border-2 border-white text-white px-8 py-3.5 rounded-lg font-semibold hover:bg-white hover:text-primary-600 transition-colors"
             >
               查看定价方案
             </Link>
@@ -354,38 +347,72 @@ const HomePage: React.FC = () => {
                 </div>
                 <span className="text-xl font-bold">AI写作助手</span>
               </div>
-              <p className="text-gray-400 mb-4 max-w-md">
-                基于先进AI技术的智能写作平台，帮助用户快速生成高质量内容，提升工作效率。
+              <p className="text-gray-400 mb-4 max-w-md text-sm">
+                面向中文创作者与小团队的 AI 写作软件平台，提供模板管理、多格式导出与服务端内容安全保护。
               </p>
-              <div className="flex items-center space-x-2 text-sm text-gray-400">
-                <CheckCircle className="w-4 h-4" />
-                <span>已服务 10,000+ 用户</span>
-              </div>
+              <p className="text-sm text-gray-400">
+                联系支持：
+                <a href="mailto:tony@zturnsgo.com" className="text-blue-400 hover:underline">
+                  tony@zturnsgo.com
+                </a>
+              </p>
             </div>
-            
+
             <div>
-              <h3 className="font-semibold mb-4">产品功能</h3>
-              <ul className="space-y-2 text-gray-400">
-                <li>文章写作</li>
-                <li>商务报告</li>
-                <li>邮件沟通</li>
-                <li>社交媒体</li>
+              <h3 className="font-semibold mb-4">产品入口</h3>
+              <ul className="space-y-2 text-sm text-gray-400">
+                <li>
+                  <Link to="/workspace" className="hover:text-white transition-colors">
+                    写作工作台
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/templates" className="hover:text-white transition-colors">
+                    模板库
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/history" className="hover:text-white transition-colors">
+                    历史记录
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/pricing" className="hover:text-white transition-colors">
+                    定价方案
+                  </Link>
+                </li>
               </ul>
             </div>
-            
+
             <div>
-              <h3 className="font-semibold mb-4">帮助支持</h3>
-              <ul className="space-y-2 text-gray-400">
-                <li>使用指南</li>
-                <li>常见问题</li>
-                <li>联系客服</li>
-                <li>意见反馈</li>
+              <h3 className="font-semibold mb-4">政策与合规</h3>
+              <ul className="space-y-2 text-sm text-gray-400">
+                <li>
+                  <Link to="/legal/privacy" className="hover:text-white transition-colors">
+                    隐私政策
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/legal/terms" className="hover:text-white transition-colors">
+                    服务条款
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/legal/aup" className="hover:text-white transition-colors">
+                    内容安全政策
+                  </Link>
+                </li>
+                <li>
+                  <a href="mailto:tony@zturnsgo.com" className="hover:text-white transition-colors">
+                    联系我们
+                  </a>
+                </li>
               </ul>
             </div>
           </div>
-          
-          <div className="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
-            <p>&copy; 2024 AI写作助手. 保留所有权利.</p>
+
+          <div className="border-t border-gray-800 mt-8 pt-8 text-center text-sm text-gray-400">
+            <p>&copy; 2026 AI写作助手. 保留所有权利.</p>
           </div>
         </div>
       </footer>
