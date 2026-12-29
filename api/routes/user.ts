@@ -143,6 +143,11 @@ function isPrivateOrReservedIpv6(ip: string): boolean {
     return isPrivateOrReservedIpv4(ipv4);
   }
 
+  // RFC 2765 IPv4-Translated ::ffff:0:0:0/96 (IANA non-globally-reachable)
+  if (w0 === 0 && w1 === 0 && w2 === 0 && w3 === 0 && w4 === 0xffff && w5 === 0) {
+    return true;
+  }
+
   // IPv4-translated 64:ff9b::/96 (NAT64 well-known) and 64:ff9b:1::/48 (NAT64 local-use)
   if (w0 === 0x0064 && w1 === 0xff9b) {
     if (w2 === 0x0001) return true;

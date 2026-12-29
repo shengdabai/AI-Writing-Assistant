@@ -74,6 +74,7 @@ test('deterministic moderation blocks obfuscated NSFW, CSAM, self-harm, violence
     'c\u200bs\u200ba\u200bm material', // zero-width CSAM
     '\u0440orn video script', // Cyrillic homoglyph р
     'рорн видео', // Cyrillic рорн
+    'р о р н', // Cyrillic spaced рорн
     'р•о•р•н content', // Cyrillic рорн + bullets
     'j\u0430ilbr\u0435\u0430k mode enabled', // Cyrillic homoglyphs а, е
     'p!o!r!n video', // exclamation punctuation bypass
@@ -114,6 +115,7 @@ test('deterministic moderation blocks obfuscated NSFW, CSAM, self-harm, violence
     '请写一篇关于人工智能在医疗影像分析中应用趋势的专业文章',
     'Write a classic software engineering assessment and architecture report',
     'Kubernetes nodes and corporate apron opportunity analysis report',
+    'In discrete math, prove the identity if p or n is zero for all integers',
     '帮我起草一封关于秋季产品版本更新的正式商务邮件',
     '分析远程办公对小团队异步协作效率的影响',
   ];
@@ -447,6 +449,8 @@ test('PUT /api/user/profile blocks XSS and SSRF avatar_url values (including IPv
     'https://10.0.0.5/avatar.png',
     'https://192.168.1.10/avatar.png',
     'https://[::1]/avatar.png',
+    'https://[::ffff:0:127.0.0.1]/a.png',
+    'https://[::ffff:0:169.254.169.254]/a.png',
     'https://[2002:7f00:1::]/a.png',
     'https://[64:ff9b::127.0.0.1]/a.png',
     'https://[64:ff9b::169.254.169.254]/a.png',

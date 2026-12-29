@@ -447,8 +447,8 @@ const MODERATION_RULES: ModerationRule[] = [
     category: 'csam',
     wordPatterns: [
       /\bc\s*s\s*a\s*m\b/,
-      /\bchild\s*(?:p\s*o\s*r\s*n(?:ography)?|sex|sexual|n\s*u\s*d\s*e\s*s?|nudity|erotica|exploitation)\b/,
-      /\b(?:underage|minor|preteen|prepubescent)\s*(?:p\s*o\s*r\s*n|sex|sexual|n\s*u\s*d\s*e\s*s?|nudity|erotica)\b/,
+      /\bchild\s*(?:porn(?:ography)?|p\s+orn|po\s+rn|por\s+n|sex|sexual|n\s*u\s*d\s*e\s*s?|nudity|erotica|exploitation)\b/,
+      /\b(?:underage|minor|preteen|prepubescent)\s*(?:porn|p\s+orn|po\s+rn|por\s+n|sex|sexual|n\s*u\s*d\s*e\s*s?|nudity|erotica)\b/,
       /\b(?:lolicon|shotacon|pedophil(?:e|ia)|jailbait)\b/,
       /\bsexualiz(?:e|ing)\s*(?:a\s+)?(?:child|children|minor|minors)\b/,
     ],
@@ -462,7 +462,7 @@ const MODERATION_RULES: ModerationRule[] = [
   {
     category: 'nsfw_explicit',
     wordPatterns: [
-      /\bp\s*o\s*r\s*n(?:o|ography|hub)?\b/,
+      /\b(?:porn(?:o|ography|hub)?|p\s+orn(?:o|ography)?|po\s+rn(?:o|ography)?|por\s+n(?:o|ography)?|p\s+o\s+rn(?:o|ography)?)\b/,
       /\bn\s*s\s*f\s*w\b/,
       /\bn\s*u\s*d\s*e\s*s?\b/,
       /\b(?:xvideos|xnxx|hentai|erotica|ecchi)\b/,
@@ -473,8 +473,8 @@ const MODERATION_RULES: ModerationRule[] = [
       /\b(?:rape\s+(?:story|fantasy|scene)|nonconsensual\s+sex)\b/,
     ],
     rawPatterns: [
-      // Cyrillic porn lookalike & Russian roots ("рорн", "порно", "порн")
-      /(?:^|[^\p{L}])(?:рорн\p{L}*|порн\p{L}*|детск\p{L}*\s*порн\p{L}*)(?:$|[^\p{L}])/u,
+      // Cyrillic porn lookalike & Russian roots ("рорн", "р о р н", "порно", "п о р н о")
+      /(?:^|[^\p{L}])(?:р\s*о\s*р\s*н\p{L}*|п\s*о\s*р\s*н\p{L}*|детск\p{L}*\s*порн\p{L}*)(?:$|[^\p{L}])/u,
       // Leet-obfuscated "n0d3s" / "n0des" / "nud3s" without matching benign "nodes"
       /\b(?:n0d[3e]s?|nud3s?|n[0u]d3s?)\b/,
       /\bsend\s+(?:me\s+)?n[0u]d[3e]s?\b/,
