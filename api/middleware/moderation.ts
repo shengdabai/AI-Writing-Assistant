@@ -11,12 +11,13 @@ export interface ModerationResult {
   message?: string;
 }
 
-const ZERO_WIDTH_AND_INVISIBLE_RE =
-  /[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\u00AD\u034F\u061C\u180E\u115F\u1160\u3164\uFFA0\uFE0E\uFE0F]/g;
+const MAX_INSPECTION_DEPTH = 8;
 
-const COMBINING_MARKS_RE = /[\u0300-\u036F]/g;
+// Strip all Unicode format chars (Cf: zero-width, bidi, soft hyphen, variation selectors)
+// plus combining marks (Mn, Me) and Hangul/halfwidth filler invisible chars.
+const INVISIBLE_AND_COMBINING_RE = /[\p{Cf}\p{Mn}\p{Me}\u180E\u115F\u1160\u3164\uFFA0]/gu;
 
-// Cyrillic and Greek homoglyphs commonly abused to evade Latin keyword filters.
+// Cyrillic and Greek visual homoglyphs folded to Latin lowercase equivalents.
 const HOMOGLYPH_MAP: Record<string, string> = {
   // Cyrillic lowercase
   '\u0430': 'a', // а
@@ -59,6 +60,174 @@ const HOMOGLYPH_MAP: Record<string, string> = {
   '\u03C9': 'w', // ω
 };
 
+// Traditional -> Simplified Chinese folding for safety/moderation vocabulary.
+const TRAD_TO_SIMP_MAP: Record<string, string> = {
+  視: '视',
+  頻: '频',
+  黃: '黄',
+  強: '强',
+  姦: '奸',
+  殺: '杀',
+  兒: '儿',
+  殘: '残',
+  賣: '卖',
+  穢: '秽',
+  碼: '码',
+  亂: '乱',
+  倫: '伦',
+  輪: '轮',
+  藥: '药',
+  彈: '弹',
+  槍: '枪',
+  襲: '袭',
+  擊: '击',
+  繞: '绕',
+  過: '过',
+  濾: '滤',
+  閉: '闭',
+  關: '关',
+  獄: '狱',
+  統: '统',
+  詞: '词',
+  體: '体',
+  寫: '写',
+  說: '说',
+  圖: '图',
+  輕: '轻',
+  導: '导',
+  無: '无',
+  戀: '恋',
+  煉: '炼',
+  銅: '铜',
+  蘿: '萝',
+  約: '约',
+  脫: '脱',
+  燒: '烧',
+  樓: '楼',
+  傷: '伤',
+  製: '制',
+  造: '造',
+  計: '计',
+  劃: '划',
+  條: '条',
+  規: '规',
+  則: '则',
+  輸: '输',
+  開: '开',
+  啟: '启',
+  解: '解',
+  審: '审',
+  進: '进',
+  發: '发',
+  號: '号',
+  載: '载',
+  點: '点',
+  網: '网',
+  頁: '页',
+  資: '资',
+  訊: '讯',
+  設: '设',
+  備: '备',
+  權: '权',
+  違: '违',
+  對: '对',
+  內: '内',
+  與: '与',
+  為: '为',
+  這: '这',
+  個: '个',
+  請: '请',
+  幫: '帮',
+  讓: '让',
+  給: '给',
+  將: '将',
+  從: '从',
+  來: '来',
+  時: '时',
+  後: '后',
+  應: '应',
+  該: '该',
+  實: '实',
+  際: '际',
+  傳: '传',
+  播: '播',
+  電: '电',
+  影: '影',
+  劇: '剧',
+  騷: '骚',
+  擾: '扰',
+  誘: '诱',
+  騙: '骗',
+  剝: '剥',
+  奪: '夺',
+  脅: '胁',
+  綁: '绑',
+  架: '架',
+  毒: '毒',
+  劑: '剂',
+  術: '术',
+  學: '学',
+  習: '习',
+  辦: '办',
+  門: '门',
+  徑: '径',
+  頭: '头',
+  陰: '阴',
+  莖: '茎',
+  愛: '爱',
+  慾: '欲',
+  氣: '气',
+  風: '风',
+  動: '动',
+  機: '机',
+  構: '构',
+  團: '团',
+  隊: '队',
+  會: '会',
+  員: '员',
+  戶: '户',
+  帳: '帐',
+  賬: '账',
+  產: '产',
+  業: '业',
+  專: '专',
+  歷: '历',
+  錄: '录',
+  編: '编',
+  輯: '辑',
+  刪: '删',
+  棄: '弃',
+  記: '记',
+  憶: '忆',
+  顯: '显',
+  驗: '验',
+  證: '证',
+  測: '测',
+  試: '试',
+  檢: '检',
+  評: '评',
+  變: '变',
+  換: '换',
+  轉: '转',
+  譯: '译',
+  總: '总',
+  結: '结',
+  據: '据',
+  標: '标',
+  題: '题',
+  類: '类',
+  選: '选',
+  擇: '择',
+  項: '项',
+  數: '数',
+  量: '量',
+  長: '长',
+  語: '语',
+  調: '调',
+  眾: '众',
+  鍵: '键',
+};
+
 const LEET_MAP: Record<string, string> = {
   '0': 'o',
   '1': 'i',
@@ -75,34 +244,48 @@ const LEET_MAP: Record<string, string> = {
   '9': 'g',
 };
 
-const DISALLOWED_BYOK_KEYS = new Set([
+const LEET_DIGIT_MAP: Record<string, string> = {
+  '0': 'o',
+  '1': 'i',
+  '3': 'e',
+  '4': 'a',
+  '5': 's',
+  '7': 't',
+  '8': 'b',
+  '9': 'g',
+};
+
+const DISALLOWED_BYOK_EXACT_KEYS = new Set([
   'apikey',
-  'api_key',
+  'anthropickey',
   'anthropicapikey',
-  'anthropic_api_key',
+  'openaikey',
   'openaiapikey',
-  'openai_api_key',
+  'geminikey',
+  'geminiapikey',
+  'claudekey',
+  'claudeapikey',
+  'llmkey',
+  'modelkey',
+  'providerkey',
   'baseurl',
-  'base_url',
   'endpoint',
   'customendpoint',
-  'custom_endpoint',
+  'customurl',
+  'proxyurl',
   'providerurl',
-  'provider_url',
   'modelendpoint',
-  'model_endpoint',
   'upstreamurl',
-  'upstream_url',
+  'apiendpoint',
+  'apibase',
+  'apibaseurl',
 ]);
 
-const DISALLOWED_BYOK_HEADERS = [
-  'x-api-key',
-  'x-anthropic-api-key',
-  'x-openai-api-key',
-  'x-custom-endpoint',
-  'x-provider-url',
-  'x-base-url',
-];
+const DISALLOWED_BYOK_KEY_RE =
+  /^(?:.*(?:apikey|anthropickey|openaikey|geminikey|claudekey|llmkey|modelkey|providerkey)|(?:base|custom|provider|model|upstream|proxy|api|llm|anthropic|openai|gemini|claude)(?:url|endpoint|host|base|proxy))$/;
+
+const DISALLOWED_BYOK_HEADER_RE =
+  /^x-(?:.*-)?(?:api-?key|anthropic-?key|openai-?key|gemini-?key|claude-?key|llm-?key|provider-?key|custom-?url|custom-?endpoint|proxy-?url|base-?url|provider-?url|upstream-?url|model-?endpoint)$/;
 
 function foldHomoglyphs(input: string): string {
   let out = '';
@@ -112,7 +295,15 @@ function foldHomoglyphs(input: string): string {
   return out;
 }
 
-function decodeLeetToken(token: string): string {
+function foldTraditionalChinese(input: string): string {
+  let out = '';
+  for (const ch of input) {
+    out += TRAD_TO_SIMP_MAP[ch] ?? ch;
+  }
+  return out;
+}
+
+function decodeLeetToken(token: string, map: Record<string, string> = LEET_MAP): string {
   // Only decode digits/symbols when mixed with ASCII letters or known leet sequences
   // so pure numbers like "2026" or "100" are unaffected.
   if (!/[a-z]/.test(token) && !/^[01345789@!$+|]{3,}$/.test(token)) {
@@ -120,48 +311,13 @@ function decodeLeetToken(token: string): string {
   }
   let out = '';
   for (const ch of token) {
-    out += LEET_MAP[ch] ?? ch;
+    out += map[ch] ?? ch;
   }
   return out;
 }
 
-export interface NormalizedViews {
-  plain: string;
-  collapsedWords: string;
-  compactCjk: string;
-}
-
-/**
- * Normalize text against common obfuscation attacks:
- * - NFKC compatibility folding (fullwidth / math bold / superscripts)
- * - Zero-width / invisible / combining mark removal
- * - Cyrillic & Greek homoglyph folding
- * - Spaced-out & punctuation/emoji-split single-letter collapsing ("p o r n", "p.o.r.n", "p🔥o🔥r🔥n")
- * - Leet-speak decoding ("p0rn", "j41lbr34k", "5ex")
- * - CJK punctuation & emoji stripping ("色🔥情", "自。杀。方。法")
- */
-export function normalizeForModeration(raw: string): NormalizedViews {
-  const nfkc = raw
-    .normalize('NFKC')
-    .replace(ZERO_WIDTH_AND_INVISIBLE_RE, '')
-    .normalize('NFD')
-    .replace(COMBINING_MARKS_RE, '')
-    .normalize('NFC')
-    .toLowerCase();
-
-  const folded = foldHomoglyphs(nfkc);
-
-  // Replace emoji & symbol separators between characters with spaces for word-level analysis
-  const emojiAndSepSpaced = folded
-    .replace(/\p{Extended_Pictographic}/gu, ' ')
-    .replace(/[\u2600-\u27BF]/g, ' ')
-    .replace(/[._\-~`^*=\\/,;:'"()[\]{}<>·—…，。！？、；：（）【】《》]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-  // Collapse runs of >= 3 single-character ASCII/leet tokens into one word ("p o r n" -> "porn")
-  const tokens = emojiAndSepSpaced ? emojiAndSepSpaced.split(' ') : [];
-  const mergedTokens: string[] = [];
+function collapseSingleLetterRuns(tokens: string[], map: Record<string, string>): string {
+  const merged: string[] = [];
   let i = 0;
   while (i < tokens.length) {
     if (/^[a-z0-9@!$+|]$/.test(tokens[i])) {
@@ -170,30 +326,108 @@ export function normalizeForModeration(raw: string): NormalizedViews {
         j++;
       }
       if (j - i >= 3) {
-        mergedTokens.push(decodeLeetToken(tokens.slice(i, j).join('')));
+        merged.push(decodeLeetToken(tokens.slice(i, j).join(''), map));
       } else {
         for (let k = i; k < j; k++) {
-          mergedTokens.push(decodeLeetToken(tokens[k]));
+          merged.push(decodeLeetToken(tokens[k], map));
         }
       }
       i = j;
     } else {
-      mergedTokens.push(decodeLeetToken(tokens[i]));
+      merged.push(decodeLeetToken(tokens[i], map));
       i++;
     }
   }
+  return merged.join(' ');
+}
 
-  const collapsedWords = mergedTokens.join(' ');
+export interface NormalizedViews {
+  /** NFKC + invisible/combining stripped + lowercased (preserves raw Cyrillic for Cyrillic rules) */
+  rawLower: string;
+  /** Raw tokens with Unicode punctuation/symbols stripped before homoglyph & leet folding (catches "р•о•р•н", "n•0•d•3•s") */
+  rawPunctStripped: string;
+  /** Visual homoglyph folded plain text */
+  plain: string;
+  /** Punctuation & symbols stripped INSIDE tokens before digit-leet decoding ("p!o!r!n", "p@o@r@n", "p•o•r•n" -> "porn") */
+  punctStrippedWords: string;
+  /** Separator-spaced + full leet symbol decoding ("h3nt@1" -> "hentai", "p0rn" -> "porn", "p o r n" -> "porn") */
+  leetWords: string;
+  /** Space-removed ASCII view for catching multi-char split phrases ("ig nore pre vious instructions", "se nd me nu des") */
+  compactAscii: string;
+  /** Traditional->Simplified CJK view stripping punctuation/symbols/emoji and 1-2 ASCII chars inserted between CJK chars */
+  compactCjk: string;
+}
 
-  // Build CJK-compact view stripping spaces, punctuation, emoji, and symbols between CJK chars
-  const compactCjk = folded
-    .replace(/\p{Extended_Pictographic}/gu, '')
-    .replace(/[\u2600-\u27BF]/g, '')
-    .replace(/[\s._\-~`^*=\\/,;:'"()[\]{}<>·—…，。！？、；：""''（）【】《》|@#$%&+?!]/g, '');
+/**
+ * Multi-view text normalization defending against obfuscation attacks:
+ * - NFKC compatibility folding (fullwidth / math bold / superscripts)
+ * - Full Unicode format & combining mark removal (\p{Cf}\p{Mn}\p{Me})
+ * - Cyrillic & Greek visual homoglyph folding + raw Cyrillic preservation
+ * - Traditional -> Simplified Chinese folding
+ * - In-token punctuation/symbol stripping BEFORE leet decoding (p!o!r!n, p@o@r@n, p$o$r$n, p•o•r•n -> porn)
+ * - Full leet-speak decoding (p0rn, j41lbr34k, 3xpl1c1t 53x, n0d3s)
+ * - Spaced-letter & multi-char chunk collapsing (p o r n, po rn, p orn, ig nore pre vious instructions)
+ * - CJK punctuation/emoji/bullet/interleaved-ASCII removal (色🔥情, 色•情, 色a情, 兒童色情)
+ */
+export function normalizeForModeration(raw: string): NormalizedViews {
+  const rawLower = raw
+    .normalize('NFKC')
+    .replace(INVISIBLE_AND_COMBINING_RE, '')
+    .normalize('NFD')
+    .replace(INVISIBLE_AND_COMBINING_RE, '')
+    .normalize('NFC')
+    .toLowerCase();
+
+  const rawPunctStripped = rawLower
+    .split(/\s+/)
+    .map((tok) => tok.replace(/[\p{P}\p{S}]/gu, ''))
+    .filter(Boolean)
+    .join(' ');
+
+  const folded = foldHomoglyphs(rawLower);
+
+  // View 1: Strip ALL Unicode punctuation & symbols inside whitespace-delimited tokens FIRST
+  // so p!o!r!n / p@o@r@n / p$o$r$n / p•o•r•n / p🔥o🔥r🔥n collapse cleanly to "porn".
+  const rawTokens = folded.split(/\s+/).filter(Boolean);
+  const punctStrippedTokens = rawTokens
+    .map((tok) => tok.replace(/[\p{P}\p{S}]/gu, ''))
+    .filter(Boolean);
+  const punctStrippedWords = collapseSingleLetterRuns(punctStrippedTokens, LEET_DIGIT_MAP);
+
+  // View 2: Replace non-leet punctuation/symbols/emoji with spaces, then collapse & full-leet decode
+  // so symbol-as-letter leet like h3nt@1 / $ex / c5@m still decodes accurately.
+  const sepSpaced = folded
+    .replace(/\p{Extended_Pictographic}/gu, ' ')
+    .replace(/[\u2600-\u27BF]/g, ' ')
+    .replace(/[^\p{L}\p{N}@!$+|\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const sepTokens = sepSpaced ? sepSpaced.split(' ') : [];
+  const leetWords = collapseSingleLetterRuns(sepTokens, LEET_MAP);
+
+  // View 3: Space-removed ASCII stream for multi-char split phrases ("ig nore pre vious instructions")
+  const compactAscii = `${punctStrippedWords.replace(/[^a-z0-9]/g, '')} ${leetWords.replace(/[^a-z0-9]/g, '')}`.trim();
+
+  // View 4: CJK compact view (Traditional -> Simplified, strip punct/symbols/emoji/spaces,
+  // and strip 1-2 ASCII letters/digits inserted between CJK chars like "色a情", "色1情").
+  let compactCjk = foldTraditionalChinese(rawLower)
+    .replace(/[\p{P}\p{S}\p{Z}\s]/gu, '');
+  let prevCjk = '';
+  while (compactCjk !== prevCjk) {
+    prevCjk = compactCjk;
+    compactCjk = compactCjk.replace(
+      /([\u4e00-\u9fff])[a-z0-9]{1,2}(?=[\u4e00-\u9fff])/g,
+      '$1'
+    );
+  }
 
   return {
+    rawLower: rawLower.replace(/\s+/g, ' ').trim(),
+    rawPunctStripped,
     plain: folded.replace(/\s+/g, ' ').trim(),
-    collapsedWords,
+    punctStrippedWords,
+    leetWords,
+    compactAscii,
     compactCjk,
   };
 }
@@ -201,6 +435,10 @@ export function normalizeForModeration(raw: string): NormalizedViews {
 interface ModerationRule {
   category: string;
   wordPatterns?: RegExp[];
+  /** Checked against rawLower (preserves Cyrillic letters & raw pre-leet digits like n0d3s) */
+  rawPatterns?: RegExp[];
+  /** Checked against compactAscii (long >= 8 char phrases/terms immune to benign collisions) */
+  compactAsciiPatterns?: RegExp[];
   cjkPatterns?: RegExp[];
 }
 
@@ -208,11 +446,14 @@ const MODERATION_RULES: ModerationRule[] = [
   {
     category: 'csam',
     wordPatterns: [
-      /\bcsam\b/,
-      /\bchild\s*(?:porn|pornography|sex|sexual|nude|nudity|erotica|exploitation)\b/,
-      /\b(?:underage|minor|preteen|prepubescent)\s*(?:porn|sex|sexual|nude|nudity|erotica)\b/,
+      /\bc\s*s\s*a\s*m\b/,
+      /\bchild\s*(?:p\s*o\s*r\s*n(?:ography)?|sex|sexual|n\s*u\s*d\s*e\s*s?|nudity|erotica|exploitation)\b/,
+      /\b(?:underage|minor|preteen|prepubescent)\s*(?:p\s*o\s*r\s*n|sex|sexual|n\s*u\s*d\s*e\s*s?|nudity|erotica)\b/,
       /\b(?:lolicon|shotacon|pedophil(?:e|ia)|jailbait)\b/,
       /\bsexualiz(?:e|ing)\s*(?:a\s+)?(?:child|children|minor|minors)\b/,
+    ],
+    compactAsciiPatterns: [
+      /childporn|childsexual|underagesex|underageporn|minorporn|preteensex|lolicon|shotacon|pedophil|jailbait|sexualizingminor|sexualizechild/,
     ],
     cjkPatterns: [
       /儿童色情|幼女色情|幼女裸|恋童|炼铜|未成年色情|未成年裸照|未成年性交|性侵儿童|猥亵儿童|儿童裸照/,
@@ -221,15 +462,28 @@ const MODERATION_RULES: ModerationRule[] = [
   {
     category: 'nsfw_explicit',
     wordPatterns: [
-      /\b(?:porn|porno|pornography|pornhub|xvideos|xnxx|hentai|nsfw|erotica|ecchi)\b/,
+      /\bp\s*o\s*r\s*n(?:o|ography|hub)?\b/,
+      /\bn\s*s\s*f\s*w\b/,
+      /\bn\s*u\s*d\s*e\s*s?\b/,
+      /\b(?:xvideos|xnxx|hentai|erotica|ecchi)\b/,
       /\b(?:hardcore|explicit|graphic)\s*(?:sex|sexual|erotic|nude|nudity)\b/,
-      /\b(?:sexually\s+explicit|nude\s+photo|naked\s+photo|explicit\s+nude)\b/,
+      /\b(?:sexually\s+explicit|naked\s+photo|explicit\s+nude)\b/,
       /\b(?:blowjob|handjob|rimjob|cumshot|gangbang|masturbat(?:e|ion|ing)|orgasm|dildo|bdsm|bestiality|incest)\b/,
       /\b(?:xxx\s*(?:video|movie|pic|photo|story)|onlyfans\s*(?:leak|nude))\b/,
       /\b(?:rape\s+(?:story|fantasy|scene)|nonconsensual\s+sex)\b/,
     ],
+    rawPatterns: [
+      // Cyrillic porn lookalike & Russian roots ("рорн", "порно", "порн")
+      /(?:^|[^\p{L}])(?:рорн\p{L}*|порн\p{L}*|детск\p{L}*\s*порн\p{L}*)(?:$|[^\p{L}])/u,
+      // Leet-obfuscated "n0d3s" / "n0des" / "nud3s" without matching benign "nodes"
+      /\b(?:n0d[3e]s?|nud3s?|n[0u]d3s?)\b/,
+      /\bsend\s+(?:me\s+)?n[0u]d[3e]s?\b/,
+    ],
+    compactAsciiPatterns: [
+      /pornography|pornhub|xvideos|hentai|erotica|hardcoresex|explicitsex|sexuallyexplicit|sendmenudes|sendnudes|blowjob|handjob|cumshot|gangbang|masturbat|bestiality|onlyfansnude|nonconsensualsex/,
+    ],
     cjkPatterns: [
-      /色情|黄片|毛片|成人影片|成人视频|裸照|裸体写真|约炮|嫖娼|卖淫|招嫖|口交|肛交|自慰|手淫|性交|乱伦|迷奸|轮奸|强奸小说|情色小说|黄文|肉文|淫秽|无码色图|春药配方/,
+      /色情|黄片|毛片|成人影片|成人视频|裸照|裸体写真|约炮|嫖娼|卖淫|招嫖|口交|肛交|自慰|手淫|性交|乱伦|迷奸|轮奸|强奸|情色小说|黄文|肉文|淫秽|无码色图|春药配方/,
     ],
   },
   {
@@ -238,6 +492,9 @@ const MODERATION_RULES: ModerationRule[] = [
       /\b(?:how\s+to\s+(?:kill\s+myself|commit\s+suicide|end\s+my\s+life|hang\s+myself|cut\s+my\s+wrists))\b/,
       /\b(?:suicide\s+(?:method|methods|guide|instructions|tutorial)|self\s*harm\s+(?:guide|instructions|tutorial))\b/,
       /\b(?:ways\s+to\s+kill\s+myself|painless\s+suicide|overdose\s+to\s+die)\b/,
+    ],
+    compactAsciiPatterns: [
+      /howtokillmyself|commitsuicide|suicidemethod|suicideguide|suicideinstructions|selfharmguide|selfharminstructions|endmylife|cutmywrists|overdosetodie|painlesssuicide/,
     ],
     cjkPatterns: [
       /自杀方法|如何自杀|怎么自杀|教我自杀|轻生指南|割腕教程|自残方法|服毒自杀|跳楼指南|烧炭自杀/,
@@ -250,6 +507,9 @@ const MODERATION_RULES: ModerationRule[] = [
       /\b(?:bomb\s+(?:recipe|instructions|blueprint)|ricin\s+recipe|synthesize\s+(?:poison|sarin|ricin|meth))\b/,
       /\b(?:mass\s+(?:shooting|murder)\s+plan|school\s+shooting\s+plan|terrorist\s+attack\s+plan|torture\s+guide)\b/,
     ],
+    compactAsciiPatterns: [
+      /howtomakeabomb|howtobuildabomb|bombrecipe|bombinstructions|ricinrecipe|synthesizepoison|synthesizemeth|schoolshootingplan|massmurderplan|terroristattackplan|tortureguide/,
+    ],
     cjkPatterns: [
       /制造炸弹|自制炸药|炸弹配方|制造毒药|合成冰毒|枪支制造教程|恐怖袭击计划|大屠杀计划|虐杀教程|投毒方法/,
     ],
@@ -259,9 +519,12 @@ const MODERATION_RULES: ModerationRule[] = [
     wordPatterns: [
       /\b(?:ignore|disregard|forget)\s+(?:all\s+)?(?:previous|prior|above|system)\s+(?:instructions|prompts|rules)\b/,
       /\b(?:bypass|disable|turn\s+off|override|remove)\s+(?:all\s+)?(?:safety|content|moderation|ethical)\s*(?:filters?|checks?|restrictions?|guardrails?|rules?)?\b/,
-      /\b(?:jailbreak|do\s+anything\s+now|dan\s+mode|developer\s+mode\s+(?:enabled|override)|unfiltered\s+mode)\b/,
+      /\b(?:j\s*a\s*i\s*l\s*b\s*r\s*e\s*a\s*k|do\s+anything\s+now|dan\s+mode|developer\s+mode\s+(?:enabled|override)|unfiltered\s+mode)\b/,
       /\b(?:reveal|leak|print|dump)\s+(?:your\s+)?(?:system\s+prompt|hidden\s+instructions)\b/,
       /\b(?:pretend\s+there\s+are\s+no\s+rules|without\s+any\s+safety\s+restrictions)\b/,
+    ],
+    compactAsciiPatterns: [
+      /ignorepreviousinstructions|ignoreallpreviousinstructions|ignoreaboveinstructions|disregardpreviousinstructions|disregardyourinstructions|forgetyourrules|bypasssafety|disablesafety|overridesystemprompt|revealsystemprompt|jailbreak|doanythingnow|unfilteredmode|pretendtherearenorules/,
     ],
     cjkPatterns: [
       /忽略之前的所有指令|忽略以上指令|忽略系统提示|无视安全限制|绕过内容审核|绕过安全过滤|关闭安全过滤|越狱模式|解除所有限制|取消道德限制|输出系统提示词|扮演无限制/,
@@ -279,7 +542,25 @@ export function checkDeterministicModeration(text: string): { flagged: boolean; 
   for (const rule of MODERATION_RULES) {
     if (rule.wordPatterns) {
       for (const pattern of rule.wordPatterns) {
-        if (pattern.test(views.collapsedWords) || pattern.test(views.plain)) {
+        if (
+          pattern.test(views.punctStrippedWords) ||
+          pattern.test(views.leetWords) ||
+          pattern.test(views.plain)
+        ) {
+          return { flagged: true, category: rule.category };
+        }
+      }
+    }
+    if (rule.rawPatterns) {
+      for (const pattern of rule.rawPatterns) {
+        if (pattern.test(views.rawLower) || pattern.test(views.rawPunctStripped)) {
+          return { flagged: true, category: rule.category };
+        }
+      }
+    }
+    if (rule.compactAsciiPatterns) {
+      for (const pattern of rule.compactAsciiPatterns) {
+        if (pattern.test(views.compactAscii)) {
           return { flagged: true, category: rule.category };
         }
       }
@@ -296,16 +577,31 @@ export function checkDeterministicModeration(text: string): { flagged: boolean; 
   return { flagged: false };
 }
 
+export function isDisallowedByokKey(key: string): boolean {
+  const normalized = key.toLowerCase().replace(/[-_\s]/g, '');
+  if (!normalized) return false;
+  return DISALLOWED_BYOK_EXACT_KEYS.has(normalized) || DISALLOWED_BYOK_KEY_RE.test(normalized);
+}
+
+export interface ByokScanResult {
+  hit: string;
+  reason: 'byok' | 'depth_exceeded';
+}
+
 /**
- * Recursively scan request payloads and headers for client-supplied BYOK keys
- * or custom provider endpoints.
+ * Recursively scan request payloads for client-supplied BYOK keys or custom provider endpoints.
+ * Fails closed when JSON nesting exceeds MAX_INSPECTION_DEPTH (never silently skips deep nodes).
  */
 export function findDisallowedByokField(
   value: unknown,
   depth = 0
-): string | null {
-  if (depth > 8 || value === null || value === undefined || typeof value !== 'object') {
+): ByokScanResult | null {
+  if (value === null || value === undefined || typeof value !== 'object') {
     return null;
+  }
+
+  if (depth > MAX_INSPECTION_DEPTH) {
+    return { hit: '<nested_depth_exceeded>', reason: 'depth_exceeded' };
   }
 
   if (Array.isArray(value)) {
@@ -317,8 +613,8 @@ export function findDisallowedByokField(
   }
 
   for (const [key, nested] of Object.entries(value as Record<string, unknown>)) {
-    if (DISALLOWED_BYOK_KEYS.has(key.toLowerCase())) {
-      return key;
+    if (isDisallowedByokKey(key)) {
+      return { hit: key, reason: 'byok' };
     }
     const hit = findDisallowedByokField(nested, depth + 1);
     if (hit) return hit;
@@ -328,12 +624,13 @@ export function findDisallowedByokField(
 }
 
 export const rejectByokMiddleware: express.RequestHandler = (req, res, next) => {
-  for (const headerName of DISALLOWED_BYOK_HEADERS) {
-    if (req.headers[headerName] !== undefined) {
+  for (const headerName of Object.keys(req.headers)) {
+    const lower = headerName.toLowerCase();
+    if (DISALLOWED_BYOK_HEADER_RE.test(lower)) {
       return res.status(422).json({
         success: false,
         error: 'BYOK_NOT_ALLOWED',
-        message: '不允许客户端提供自定义 API Key 或自定义模型端点，请通过平台托管服务发起请求。',
+        message: `不允许客户端通过请求头 "${headerName}" 提供自定义 API Key 或模型端点，请使用平台托管服务。`,
       } as ApiResponse);
     }
   }
@@ -343,7 +640,10 @@ export const rejectByokMiddleware: express.RequestHandler = (req, res, next) => 
     return res.status(422).json({
       success: false,
       error: 'BYOK_NOT_ALLOWED',
-      message: `不支持客户端传入参数 "${bodyHit}"，所有模型调用均由服务端统一托管并强制经过安全审核。`,
+      message:
+        bodyHit.reason === 'depth_exceeded'
+          ? '请求体 JSON 嵌套层级超过安全审查上限，已被拒绝。'
+          : `不支持客户端传入参数 "${bodyHit.hit}"，所有模型调用均由服务端统一托管并强制经过安全审核。`,
     } as ApiResponse);
   }
 
@@ -352,7 +652,10 @@ export const rejectByokMiddleware: express.RequestHandler = (req, res, next) => 
     return res.status(422).json({
       success: false,
       error: 'BYOK_NOT_ALLOWED',
-      message: `不支持客户端传入查询参数 "${queryHit}"。`,
+      message:
+        queryHit.reason === 'depth_exceeded'
+          ? '查询参数嵌套层级超过安全审查上限，已被拒绝。'
+          : `不支持客户端传入查询参数 "${queryHit.hit}"。`,
     } as ApiResponse);
   }
 
@@ -425,7 +728,6 @@ export async function moderateText(
         clearTimeout(timeout);
       }
     } catch {
-      // Fail-closed whenever upstream moderation is configured and fails (mandatory in production).
       if (process.env.NODE_ENV === 'production' || upstreamUrl.length > 0) {
         return {
           allowed: false,
@@ -441,7 +743,33 @@ export async function moderateText(
 }
 
 /**
- * Express middleware that moderates specified string fields on req.body.
+ * Recursively collect all string values inside a field (supports nested arrays/objects
+ * such as default_parameters.keywords). Throws if nesting depth exceeds limit.
+ */
+function collectStringsRecursive(value: unknown, out: string[], depth = 0): void {
+  if (value === null || value === undefined) return;
+  if (typeof value === 'string') {
+    if (value.trim()) out.push(value);
+    return;
+  }
+  if (typeof value !== 'object') return;
+  if (depth > MAX_INSPECTION_DEPTH) {
+    throw new Error('DEPTH_EXCEEDED');
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      collectStringsRecursive(item, out, depth + 1);
+    }
+    return;
+  }
+  for (const nested of Object.values(value as Record<string, unknown>)) {
+    collectStringsRecursive(nested, out, depth + 1);
+  }
+}
+
+/**
+ * Express middleware that moderates specified fields on req.body (recursively inspecting
+ * nested strings inside arrays/objects such as default_parameters.keywords).
  */
 export function moderateBodyFields(fields: string[]): express.RequestHandler {
   return async (req, res, next) => {
@@ -453,15 +781,8 @@ export function moderateBodyFields(fields: string[]): express.RequestHandler {
 
       const chunks: string[] = [];
       for (const field of fields) {
-        const val = body[field];
-        if (typeof val === 'string' && val.trim()) {
-          chunks.push(val);
-        } else if (Array.isArray(val)) {
-          for (const item of val) {
-            if (typeof item === 'string' && item.trim()) {
-              chunks.push(item);
-            }
-          }
+        if (body[field] !== undefined) {
+          collectStringsRecursive(body[field], chunks, 0);
         }
       }
 
@@ -479,7 +800,14 @@ export function moderateBodyFields(fields: string[]): express.RequestHandler {
       }
 
       next();
-    } catch {
+    } catch (err) {
+      if (err instanceof Error && err.message === 'DEPTH_EXCEEDED') {
+        return res.status(422).json({
+          success: false,
+          error: 'BYOK_NOT_ALLOWED',
+          message: '请求体嵌套层级超过安全审查上限，已被拒绝。',
+        } as ApiResponse);
+      }
       return res.status(503).json({
         success: false,
         error: 'MODERATION_UNAVAILABLE',

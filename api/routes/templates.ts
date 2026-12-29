@@ -339,7 +339,7 @@ router.post(
   '/',
   authMiddleware,
   rejectByokMiddleware,
-  moderateBodyFields(['name', 'description', 'prompt_template']),
+  moderateBodyFields(['name', 'description', 'prompt_template', 'default_parameters']),
   (req: express.Request, res: express.Response) => {
   try {
     const {
@@ -411,7 +411,7 @@ router.put(
   '/:id',
   authMiddleware,
   rejectByokMiddleware,
-  moderateBodyFields(['name', 'description', 'prompt_template']),
+  moderateBodyFields(['name', 'description', 'prompt_template', 'default_parameters']),
   (req: express.Request, res: express.Response) => {
   try {
     const templateId = req.params.id;

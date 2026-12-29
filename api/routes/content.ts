@@ -172,9 +172,10 @@ router.post(
         } as ApiResponse);
       }
 
-      // 服务端输入安全审核（含关键词字段）
+      // 服务端输入安全审核（含关键词与受众字段）
       const inputToModerate = [
         trimmedPrompt,
+        parameters.audience,
         ...(parameters.keywords ?? []),
       ].join('\n');
       const inputVerdict = await moderateText(inputToModerate, 'input');
@@ -271,8 +272,16 @@ router.post(
         } as ApiResponse);
       }
 
-      // 服务端输入复核
-      const inputVerdict = await moderateText(originalGeneration.prompt, 'input');
+      // 服务端输入复核（含原提示词、标题、受众与关键词）
+      const regenerateInputToModerate = [
+        originalGeneration.prompt,
+        originalGeneration.title,
+        originalGeneration.parameters.audience,
+        ...(originalGeneration.parameters.keywords ?? []),
+      ]
+        .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+        .join('\n');
+      const inputVerdict = await moderateText(regenerateInputToModerate, 'input');
       if (!inputVerdict.allowed) {
         return res.status(inputVerdict.status ?? 422).json({
           success: false,

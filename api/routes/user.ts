@@ -82,30 +82,94 @@ function isPrivateOrReservedIpv4(ip: string): boolean {
   return false;
 }
 
-function isPrivateOrReservedIpv6(ip: string): boolean {
+function expandIpv6Words(ip: string): number[] | null {
   const normalized = ip.toLowerCase();
-  if (normalized === '::1' || normalized === '::' || normalized === '0:0:0:0:0:0:0:1') {
-    return true;
+  // Convert optional embedded trailing IPv4 (e.g. ::ffff:127.0.0.1 or 64:ff9b::127.0.0.1) to 2 hex groups
+  let working = normalized;
+  const lastColon = working.lastIndexOf(':');
+  if (lastColon !== -1 && working.slice(lastColon + 1).includes('.')) {
+    const ipv4Part = working.slice(lastColon + 1);
+    if (!net.isIPv4(ipv4Part)) return null;
+    const octets = ipv4Part.split('.').map(Number);
+    const hi = ((octets[0] << 8) | octets[1]).toString(16);
+    const lo = ((octets[2] << 8) | octets[3]).toString(16);
+    working = `${working.slice(0, lastColon + 1)}${hi}:${lo}`;
   }
-  // IPv4-mapped IPv6 e.g. ::ffff:127.0.0.1 or ::ffff:7f00:1
-  const mappedPrefix = '::ffff:';
-  if (normalized.startsWith(mappedPrefix)) {
-    const rest = normalized.slice(mappedPrefix.length);
-    if (net.isIPv4(rest)) {
-      return isPrivateOrReservedIpv4(rest);
+
+  const halves = working.split('::');
+  if (halves.length > 2) return null;
+
+  const parseGroups = (segment: string): number[] | null => {
+    if (!segment) return [];
+    const parts = segment.split(':');
+    const out: number[] = [];
+    for (const part of parts) {
+      if (!/^[0-9a-f]{1,4}$/.test(part)) return null;
+      out.push(parseInt(part, 16));
     }
-    const hexMatch = /^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(rest);
-    if (hexMatch) {
-      const hi = parseInt(hexMatch[1], 16);
-      const lo = parseInt(hexMatch[2], 16);
-      const ipv4 = `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
-      return isPrivateOrReservedIpv4(ipv4);
-    }
+    return out;
+  };
+
+  const left = parseGroups(halves[0]);
+  if (!left) return null;
+
+  if (halves.length === 1) {
+    return left.length === 8 ? left : null;
+  }
+
+  const right = parseGroups(halves[1]);
+  if (!right) return null;
+
+  const missing = 8 - left.length - right.length;
+  if (missing < 1) return null;
+
+  return [...left, ...new Array<number>(missing).fill(0), ...right];
+}
+
+function isPrivateOrReservedIpv6(ip: string): boolean {
+  const words = expandIpv6Words(ip);
+  if (!words) return true; // Fail closed on unparseable IPv6
+
+  const [w0, w1, w2, w3, w4, w5, w6, w7] = words;
+
+  // Unspecified ::/128 or Loopback ::1/128
+  if (w0 === 0 && w1 === 0 && w2 === 0 && w3 === 0 && w4 === 0 && w5 === 0 && w6 === 0 && w7 <= 1) {
     return true;
   }
-  if (/^(fc|fd|fe[89ab]|ff)/.test(normalized)) {
-    return true;
+
+  // IPv4-mapped ::ffff:0:0/96 or IPv4-compatible ::/96
+  if (w0 === 0 && w1 === 0 && w2 === 0 && w3 === 0 && w4 === 0 && (w5 === 0xffff || w5 === 0)) {
+    const ipv4 = `${(w6 >> 8) & 0xff}.${w6 & 0xff}.${(w7 >> 8) & 0xff}.${w7 & 0xff}`;
+    return isPrivateOrReservedIpv4(ipv4);
   }
+
+  // IPv4-translated 64:ff9b::/96 (NAT64 well-known) and 64:ff9b:1::/48 (NAT64 local-use)
+  if (w0 === 0x0064 && w1 === 0xff9b) {
+    if (w2 === 0x0001) return true;
+    if (w2 === 0 && w3 === 0 && w4 === 0 && w5 === 0) return true;
+  }
+
+  // Discard-Only 100::/64
+  if (w0 === 0x0100 && w1 === 0 && w2 === 0 && w3 === 0) return true;
+
+  // 6to4 2002::/16 (embeds IPv4 address in bits 16..47 — SSRF vector)
+  if (w0 === 0x2002) return true;
+
+  // IETF Protocol Assignments 2001::/23 (includes Teredo 2001:0000::/32 & Benchmarking 2001:2::/48)
+  if (w0 === 0x2001 && (w1 & 0xfe00) === 0x0000) return true;
+
+  // Documentation 2001:db8::/32
+  if (w0 === 0x2001 && w1 === 0x0db8) return true;
+
+  // Unique Local fc00::/7
+  if ((w0 & 0xfe00) === 0xfc00) return true;
+
+  // Link-Local fe80::/10 & deprecated Site-Local fec0::/10
+  if ((w0 & 0xffc0) === 0xfe80 || (w0 & 0xffc0) === 0xfec0) return true;
+
+  // Multicast ff00::/8
+  if ((w0 & 0xff00) === 0xff00) return true;
+
   return false;
 }
 

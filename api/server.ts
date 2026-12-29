@@ -72,6 +72,12 @@ export function createApp() {
     message: '内容生成请求过于频繁，请稍后再试',
   });
 
+  const billingRateLimiter = createRateLimiter({
+    windowMs: 60 * 1000,
+    max: Number(process.env.BILLING_RATE_LIMIT_MAX || 30),
+    message: '订阅请求过于频繁，请稍后再试',
+  });
+
   // 健康检查端点
   app.get('/api/health', (_req, res) => {
     res.json({
@@ -88,7 +94,7 @@ export function createApp() {
   app.use('/api/templates', templateRoutes);
   app.use('/api/history', historyRoutes);
   app.use('/api/user', userRoutes);
-  app.use('/api/billing', billingRoutes);
+  app.use('/api/billing', billingRateLimiter, billingRoutes);
 
   // 404处理
   app.use('*', (req, res) => {
